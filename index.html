@@ -453,6 +453,10 @@
         <input type="text" id="myRoth" data-type="currency" placeholder="$7,500" />
       </div>
       <div class="field">
+        <label for="myHsa">HSA ($/yr)</label>
+        <input type="text" id="myHsa" data-type="currency" placeholder="$4,400" />
+      </div>
+      <div class="field">
         <label for="myMatch">Company match (%)</label>
         <input type="number" id="myMatch" step="0.1" placeholder="0" />
       </div>
@@ -493,6 +497,10 @@
       <div class="field">
         <label for="pMatch">Company match (%)</label>
         <input type="number" id="pMatch" step="0.1" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="pTaxable">Extra taxable investing ($/yr)</label>
+        <input type="text" id="pTaxable" data-type="currency" placeholder="$0" />
       </div>
     </div>
   </div>
@@ -598,6 +606,7 @@
       my401kRaw: getVal('my401k'),
       my401kMode: my401kEl.dataset.mode || '$',
       myRoth: getVal('myRoth'),
+      myHsa: getVal('myHsa'),
       myMatch: getVal('myMatch'),
       myTaxable: getVal('myTaxable'),
       pSalary: getVal('pSalary'),
@@ -607,6 +616,7 @@
       pRoth: getVal('pRoth'),
       pHsa: getVal('pHsa'),
       pMatch: getVal('pMatch'),
+      pTaxable: getVal('pTaxable'),
       growthRate: getVal('growthRate'),
       stepUp: getVal('stepUp'),
       startYear: getVal('startYear') || 2026,
@@ -628,9 +638,11 @@
     let my401k = compute401kAmount(input.my401kRaw, input.my401kMode, input.mySalary);
     let p401k = compute401kAmount(input.p401kRaw, input.p401kMode, input.pSalary);
     let myRoth = input.myRoth;
+    let myHsa = input.myHsa;
     let myTaxable = input.myTaxable;
     let pRoth = input.pRoth;
     let pHsa = input.pHsa;
+    let pTaxable = input.pTaxable;
 
     const myMatchAmt = input.mySalary * (input.myMatch / 100);
     const pMatchAmt = input.pSalary * (input.pMatch / 100);
@@ -644,8 +656,8 @@
     for (let yr = 1; yr <= maxYear; yr++) {
       const factor = (yr === 1 && input.midYear) ? 0.5 : 1;
 
-      const myContribs = (my401k + myRoth + myTaxable + myMatchAmt) * factor;
-      const pContribs = (p401k + pRoth + pHsa + pMatchAmt) * factor;
+      const myContribs = (my401k + myRoth + myHsa + myTaxable + myMatchAmt) * factor;
+      const pContribs = (p401k + pRoth + pHsa + pTaxable + pMatchAmt) * factor;
       const totalContribs = myContribs + pContribs;
 
       const myGrowth = myBal * g * factor;
@@ -667,6 +679,7 @@
       if (input.p401kMode === '$') p401k += step;
       myRoth += step;
       pRoth += step;
+      myHsa += halfStep;
       pHsa += halfStep;
     }
 
@@ -714,9 +727,9 @@
     const p401kAmt = compute401kAmount(input.p401kRaw, input.p401kMode, input.pSalary);
     const pMatchAmt = input.pSalary * (input.pMatch / 100);
 
-    const myPersonal = my401kAmt + input.myRoth + input.myTaxable;
+    const myPersonal = my401kAmt + input.myRoth + input.myHsa + input.myTaxable;
     const myTotal = myPersonal + myMatchAmt;
-    const pPersonal = p401kAmt + input.pRoth + input.pHsa;
+    const pPersonal = p401kAmt + input.pRoth + input.pHsa + input.pTaxable;
     const pTotal = pPersonal + pMatchAmt;
 
     const grossHousehold = input.mySalary + input.pSalary;
@@ -811,8 +824,8 @@ function renderHeaderStats(years) {
     const my401kAmt = compute401kAmount(input.my401kRaw, input.my401kMode, input.mySalary);
     const p401kAmt = compute401kAmount(input.p401kRaw, input.p401kMode, input.pSalary);
     const pMatchAmt = input.pSalary * (input.pMatch / 100);
-    const myAnnualContribs = my401kAmt + input.myRoth + input.myTaxable + myMatchAmt;
-    const pAnnualContribs = p401kAmt + input.pRoth + input.pHsa + pMatchAmt;
+    const myAnnualContribs = my401kAmt + input.myRoth + input.myHsa + input.myTaxable + myMatchAmt;
+    const pAnnualContribs = p401kAmt + input.pRoth + input.pHsa + input.pTaxable + pMatchAmt;
     const totalAnnualContribs = myAnnualContribs + pAnnualContribs;
     const my401kDesc = input.my401kMode === '%'
       ? `401k ${input.my401kRaw}% of salary (${fmtCurrency(my401kAmt)})`
@@ -835,13 +848,13 @@ HOUSEHOLD SNAPSHOT
 ME
 - Salary: ${fmtCurrency(input.mySalary)}
 - Current investable assets: ${fmtCurrency(input.myAssets)}
-- Annual contributions: ${my401kDesc} + Roth IRA ${fmtCurrency(input.myRoth)} + taxable brokerage ${fmtCurrency(input.myTaxable)} + ${input.myMatch}% employer match (${fmtCurrency(myMatchAmt)})
+- Annual contributions: ${my401kDesc} + Roth IRA ${fmtCurrency(input.myRoth)} + HSA ${fmtCurrency(input.myHsa)} + taxable brokerage ${fmtCurrency(input.myTaxable)} + ${input.myMatch}% employer match (${fmtCurrency(myMatchAmt)})
 - Total my contributions/yr: ${fmtCurrency(myAnnualContribs)}
 
 PARTNER
 - Salary: ${fmtCurrency(input.pSalary)}
 - Current investable assets: ${fmtCurrency(input.pAssets)}
-- Annual contributions: ${p401kDesc} + Roth IRA ${fmtCurrency(input.pRoth)} + HSA ${fmtCurrency(input.pHsa)} + ${input.pMatch}% employer match (${fmtCurrency(pMatchAmt)})
+- Annual contributions: ${p401kDesc} + Roth IRA ${fmtCurrency(input.pRoth)} + HSA ${fmtCurrency(input.pHsa)} + taxable brokerage ${fmtCurrency(input.pTaxable)} + ${input.pMatch}% employer match (${fmtCurrency(pMatchAmt)})
 - Total partner contributions/yr: ${fmtCurrency(pAnnualContribs)}
 
 SAVINGS RATE (derived)
